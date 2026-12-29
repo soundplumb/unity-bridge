@@ -39,6 +39,14 @@ namespace SoundPlumb.UnityBridge
         }
 
 #if DEVELOPMENT_BUILD || UNITY_EDITOR
+#if UNITY_EDITOR
+        [UnityEditor.InitializeOnLoadMethod]
+        private static void InitEditorDefaultPath()
+        {
+            InitDefaultPath();
+        }
+#endif
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void InitDefaultPath()
         {

@@ -3,7 +3,7 @@
 This small MIT-licensed package for Unity 2022.3 and newer logs every audio event played during Editor sessions or development builds into a local JSONL file. Pass that file to `soundplumb scan --runtime-coverage <jsonl>` so events heard during playtests never show up on your unused list.
 
 - Zero dependency on FMOD assemblies or DLL files.
-- Compiled only under `DEVELOPMENT_BUILD || UNITY_EDITOR`, so release builds pay zero runtime cost.
+- Calls are stripped automatically outside `DEVELOPMENT_BUILD || UNITY_EDITOR` via `[Conditional]`, so release builds pay zero runtime cost.
 - Formats valid identifiers as `{xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx}` to match the CLI scanner.
 
 ## Install
@@ -20,9 +20,13 @@ https://github.com/soundplumb/unity-bridge.git
 
 For air-gapped studio workstations, download the release archive from [soundplumb/unity-bridge](https://github.com/soundplumb/unity-bridge) and install it via `Add package from tarball...` or `Add package from disk...`.
 
+### Custom `.asmdef` Projects
+
+Unity auto-references this package inside the default `Assembly-CSharp` assembly. If your audio code lives in a custom Assembly Definition (for example `Game.Audio.asmdef`), open that `.asmdef` asset and add **`SoundPlumb.UnityBridge`** to **Assembly Definition References** to avoid `CS0246`.
+
 ## Usage
 
-### Manual API
+### Logging Events (Edit Mode & Play Mode)
 
 ```csharp
 using SoundPlumb.UnityBridge;
@@ -32,22 +36,23 @@ SoundPlumbCoverage.LogEvent("{5f3af1e9-e316-4ba3-99cd-9871d7d4f4a9}");
 SoundPlumbCoverage.LogEvent("event:/Shooting Gallery/Planet 3");
 ```
 
-### Optional Scripting Define (`FMOD_UNITY_BRIDGE`)
+The default output path (`Application.persistentDataPath/soundplumb_coverage.jsonl`) is initialized on the Unity main thread in both cases. In Edit Mode, `[InitializeOnLoadMethod]` runs when scripts reload in the Unity Editor so Edit-Mode auditioning logs immediately. In Play Mode and development builds, `[RuntimeInitializeOnLoadMethod(SubsystemRegistration)]` runs before scene load.
 
-To keep this package decoupled from FMOD code, guard your call with `FMOD_UNITY_BRIDGE`:
-
-```csharp
-#if FMOD_UNITY_BRIDGE
-SoundPlumb.UnityBridge.SoundPlumbCoverage.LogEvent(eventRef.Guid.ToString());
-#endif
-```
-
-Events append to `Application.persistentDataPath/soundplumb_coverage.jsonl` by default. Set `SoundPlumbCoverage.OutputPath` before logging starts if you prefer another location.
+Set `SoundPlumbCoverage.OutputPath` from your own initialization code if you want to write to a custom or repo-local file path instead.
 
 ### Merge into a Scan
 
+Pass the exact file written to `Application.persistentDataPath` (or your custom `OutputPath`):
+
 ```sh
-soundplumb scan --repo . --runtime-coverage soundplumb_coverage.jsonl
+# General form
+soundplumb scan --repo . --runtime-coverage "<Application.persistentDataPath>/soundplumb_coverage.jsonl"
+
+# Windows PowerShell example
+soundplumb scan --repo . --runtime-coverage "$env:USERPROFILE\AppData\LocalLow\<Company>\<Product>\soundplumb_coverage.jsonl"
+
+# macOS example
+soundplumb scan --repo . --runtime-coverage "$HOME/Library/Application Support/<Company>/<Product>/soundplumb_coverage.jsonl"
 ```
 
 ## Legal Notice
