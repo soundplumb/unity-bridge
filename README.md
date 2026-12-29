@@ -6,6 +6,8 @@ This small MIT-licensed package for Unity 2022.3 and newer logs every audio even
 - Calls are stripped automatically outside `DEVELOPMENT_BUILD || UNITY_EDITOR` via `[Conditional]`, so release builds pay zero runtime cost.
 - Formats valid identifiers as `{xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx}` to match the CLI scanner.
 
+Documentation: [https://soundplumb.mellowdata.net](https://soundplumb.mellowdata.net) · [Quickstart Docs](https://soundplumb.mellowdata.net/docs/) · [SoundPlumb CLI Releases](https://github.com/soundplumb/soundplumb).
+
 ## Install
 
 ### UPM Git URL
